@@ -126,7 +126,10 @@ Copyright 2021 The Immersive Web Community Group
           session.updateRenderState({ baseLayer: new XRWebGLLayer(session, gl) });
           session.requestReferenceSpace('viewer').then(ref => {
             xrViewerSpace = ref;
-            session.requestHitTestSource({ space: xrViewerSpace }).then(src => xrHitTestSource = src);
+            session.requestHitTestSource({ 
+              space: xrViewerSpace,
+              entityTypes: ['plane', 'point'] 
+            }).then(src => xrHitTestSource = src);
           });
           session.requestReferenceSpace('local').then(ref => {
             xrRefSpace = ref; session.requestAnimationFrame(onXRFrame);
