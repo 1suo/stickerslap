@@ -42,10 +42,6 @@ Copyright 2021 The Immersive Web Community Group
       <button id="add-btn">SET STICKER & START</button>
       <div id="edit-panel" class="ui-panel">
         <div class="slider-row"><label>OPAC</label><input type="range" id="opacity-slider" min="0" max="1" step="0.01" value="1"></div>
-        <div class="slider-row"><label>SIZE</label><input type="range" id="scale-slider" min="0.05" max="10" step="0.01" value="0.5"></div>
-        <div class="slider-row"><label>ROT</label><input type="range" id="rotate-slider" min="0" max="360" step="1" value="0"></div>
-        <div class="slider-row"><label>X</label><input type="range" id="move-x-slider" min="-1" max="1" step="0.01" value="0"></div>
-        <div class="slider-row"><label>Y</label><input type="range" id="move-y-slider" min="-1" max="1" step="0.01" value="0"></div>
         <div class="btn-group">
           <button id="change-btn">IMG</button>
           <button id="delete-btn" style="background:#ff3b30;">DEL</button>
@@ -273,21 +269,13 @@ Copyright 2021 The Immersive Web Community Group
       function selectSticker(s) {
         selected = s; document.getElementById('edit-panel').classList.add('active');
         document.getElementById('opacity-slider').value = s.opacity;
-        document.getElementById('scale-slider').value = s.scale;
-        document.getElementById('rotate-slider').value = s.rotation;
-        document.getElementById('move-x-slider').value = s.offset[0];
-        document.getElementById('move-y-slider').value = s.offset[1];
       }
 
-      ['opacity', 'scale', 'rotate', 'move-x', 'move-y'].forEach(id => {
+      ['opacity'].forEach(id => {
         document.getElementById(id + '-slider').oninput = (e) => {
           if (!selected) return;
           const v = parseFloat(e.target.value);
           if (id === 'opacity') selected.opacity = v;
-          else if (id === 'scale') selected.scale = v;
-          else if (id === 'rotate') selected.rotation = v;
-          else if (id === 'move-x') selected.offset[0] = v;
-          else if (id === 'move-y') selected.offset[1] = v;
           updateStickerNode(selected);
         };
       });
@@ -326,8 +314,10 @@ Copyright 2021 The Immersive Web Community Group
       // Gesture Handling
       let initialPinchDist = 0;
       let initialPinchAngle = 0;
+      let initialMidpoint = { x: 0, y: 0 };
       let initialScale = 1;
       let initialRotation = 0;
+      let initialOffset = [0, 0];
       let isPinched = false;
 
       window.addEventListener('touchstart', (e) => {
@@ -337,8 +327,13 @@ Copyright 2021 The Immersive Web Community Group
           const dy = e.touches[0].pageY - e.touches[1].pageY;
           initialPinchDist = Math.hypot(dx, dy);
           initialPinchAngle = Math.atan2(dy, dx) * 180 / Math.PI;
+          initialMidpoint = { 
+            x: (e.touches[0].pageX + e.touches[1].pageX) / 2,
+            y: (e.touches[0].pageY + e.touches[1].pageY) / 2
+          };
           initialScale = selected.scale;
           initialRotation = selected.rotation;
+          initialOffset = [...selected.offset];
           e.preventDefault();
         }
       }, { passive: false });
@@ -349,19 +344,24 @@ Copyright 2021 The Immersive Web Community Group
           const dy = e.touches[0].pageY - e.touches[1].pageY;
           const currentDist = Math.hypot(dx, dy);
           const currentAngle = Math.atan2(dy, dx) * 180 / Math.PI;
+          const currentMidX = (e.touches[0].pageX + e.touches[1].pageX) / 2;
+          const currentMidY = (e.touches[0].pageY + e.touches[1].pageY) / 2;
 
+          // Scale
           const scaleFactor = currentDist / initialPinchDist;
           selected.scale = Math.max(0.05, Math.min(10, initialScale * scaleFactor));
           
+          // Rotation
           let rotationDelta = currentAngle - initialPinchAngle;
           selected.rotation = (initialRotation - rotationDelta) % 360; 
           if(selected.rotation < 0) selected.rotation += 360;
 
+          // Translation
+          const factor = 0.002;
+          selected.offset[0] = initialOffset[0] + (currentMidX - initialMidpoint.x) * factor;
+          selected.offset[1] = initialOffset[1] + (currentMidY - initialMidpoint.y) * factor;
+
           updateStickerNode(selected);
-          
-          document.getElementById('scale-slider').value = selected.scale;
-          document.getElementById('rotate-slider').value = selected.rotation;
-          
           e.preventDefault();
         }
       }, { passive: false });
